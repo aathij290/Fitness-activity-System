@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Archivist – Fitness Activity System</title>
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: "Poppins", sans-serif;
+}
+body {
+  background: linear-gradient(135deg, #ff6a00, #ee0979);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #fff;
+}
+.container {
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(10px);
+  padding: 30px 25px;
+  border-radius: 20px;
+  width: 90%;
+  max-width: 450px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+}
+h1 {
+  text-align: center;
+  margin-bottom: 15px;
+  font-size: 1.9rem;
+}
+h2 {
+  text-align: center;
+  margin-bottom: 10px;
+  font-size: 1.2rem;
+}
+.auth-header {
+  text-align: center;
+  margin-bottom: 15px;
+  opacity: 0.9;
+}
+input,
+select,
+button {
+  width: 100%;
+  padding: 12px;
+  margin: 8px 0;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+input,
+select {
+  background: rgba(255, 255, 255, 0.9);
+  color: #333;
+}
+button {
+  background: #ff6a00;
+  color: #fff;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.3s;
+  margin-top: 10px;
+}
+button:hover {
+  background: #ff8800;
+}
+.hidden {
+  display: none;
+}
+.switch-text {
+  text-align: center;
+  margin-top: 5px;
+  font-size: 0.9rem;
+}
+.switch-text a {
+  color: #fffdc2;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+}
+#errorMsg {
+  color: #ffdede;
+  background: rgba(255, 0, 0, 0.2);
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  margin-top: 5px;
+  display: none;
+}
+
+/* Dashboard */
+#dashboard h2 {
+  text-align: center;
+  margin-bottom: 10px;
+}
+.activity-item {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  padding: 10px;
+  margin-top: 10px;
+}
+footer {
+  text-align: center;
+  margin-top: 15px;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+</style>
+</head>
+<body>
+
+<!-- AUTH BOX -->
+<div class="container" id="authBox">
+  <h1>🏋‍♀ The Archivist</h1>
+  <p class="auth-header">Login or create an account to track your fitness activities.</p>
+
+  <div id="loginForm">
+    <h2>Sign In</h2>
+    <input type="text" id="loginUser" placeholder="Username" />
+    <input type="password" id="loginPass" placeholder="Password" />
+    <button type="button" onclick="login()">Login</button>
+    <div id="errorMsg"></div>
+    <p class="switch-text">
+      Don’t have an account?
+      <a id="goSignup">Create one</a>
+    </p>
+  </div>
+
+  <div id="signupForm" class="hidden">
+    <h2>Create Account</h2>
+    <input type="text" id="signupUser" placeholder="Choose a username" />
+    <input type="password" id="signupPass" placeholder="Choose a password" />
+    <button type="button" onclick="signup()">Sign Up</button>
+    <div id="errorMsgSignup"></div>
+    <p class="switch-text">
+      Already registered?
+      <a id="goLogin">Sign in</a>
+    </p>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="container hidden" id="dashboard">
+  <h1>Welcome, <span id="userName"></span> 👋</h1>
+
+  <h2>Add Activity</h2>
+  <select id="activityType">
+    <option value="Running">Running</option>
+    <option value="Cycling">Cycling</option>
+    <option value="Walking">Walking</option>
+    <option value="Yoga">Yoga</option>
+    <option value="Weight Training">Weight Training</option>
+    <option value="Others">Others</option>
+  </select>
+  <input type="number" id="duration" placeholder="Duration (minutes)" />
+  <button type="button" onclick="addActivity()">Add Activity</button>
+
+  <h2>Activity History</h2>
+  <div id="activityList"></div>
+
+  <h2>Overall Report</h2>
+  <div id="reportResult"></div>
+
+  <button type="button" onclick="logout()">Logout</button>
+  <footer>💪 Track your progress – Stay fit with Archivist</footer>
+</div>
+
+<script>
+const calorieRates = {
+  "Running": 10,
+  "Cycling": 8,
+  "Walking": 4,
+  "Yoga": 3,
+  "Weight Training": 7,
+  "Others": 5
+};
+
+// Auth elements
+const loginForm = document.getElementById("loginForm");
+const signupForm = document.getElementById("signupForm");
+const goSignup = document.getElementById("goSignup");
+const goLogin = document.getElementById("goLogin");
+const errorMsg = document.getElementById("errorMsg");
+const errorMsgSignup = document.getElementById("errorMsgSignup");
+
+goSignup.onclick = () => {
+  clearErrors();
+  loginForm.classList.add("hidden");
+  signupForm.classList.remove("hidden");
+};
+goLogin.onclick = () => {
+  clearErrors();
+  signupForm.classList.add("hidden");
+  loginForm.classList.remove("hidden");
+};
+
+function clearErrors() {
+  errorMsg.style.display = "none";
+  errorMsgSignup.style.display = "none";
+  errorMsg.textContent = "";
+  errorMsgSignup.textContent = "";
+}
+
+function signup() {
+  clearErrors();
+  const user = document.getElementById("signupUser").value.trim();
+  const pass = document.getElementById("signupPass").value.trim();
+
+  if (!user || !pass) {
+    errorMsgSignup.textContent = "Please enter both username and password.";
+    errorMsgSignup.style.display = "block";
+    return;
+  }
+  if (localStorage.getItem("user_" + user)) {
+    errorMsgSignup.textContent = "Username already exists. Try another.";
+    errorMsgSignup.style.display = "block";
+    return;
+  }
+
+  localStorage.setItem(
+    "user_" + user,
+    JSON.stringify({ password: pass, activities: [] })
+  );
+
+  alert("Signup successful! Please login.");
+  signupForm.classList.add("hidden");
+  loginForm.classList.remove("hidden");
+}
+
+function login() {
+  clearErrors();
+  const user = document.getElementById("loginUser").value.trim();
+  const pass = document.getElementById("loginPass").value.trim();
+
+  if (!user || !pass) {
+    errorMsg.textContent = "Please enter both username and password.";
+    errorMsg.style.display = "block";
+    return;
+  }
+
+  const dataStr = localStorage.getItem("user_" + user);
+  if (!dataStr) {
+    errorMsg.textContent = "User not found. Please sign up.";
+    errorMsg.style.display = "block";
+    return;
+  }
+
+  const u = JSON.parse(dataStr);
+  if (u.password !== pass) {
+    errorMsg.textContent = "Wrong password. Try again.";
+    errorMsg.style.display = "block";
+    return;
+  }
+
+  localStorage.setItem("currentUser", user);
+  loadDashboard(user);
+}
+
+function logout() {
+  localStorage.removeItem("currentUser");
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("authBox").classList.remove("hidden");
+}
+
+// Helpers for user data
+function getCurrentUserData() {
+  const user = localStorage.getItem("currentUser");
+  if (!user) return null;
+  const dataStr = localStorage.getItem("user_" + user);
+  if (!dataStr) return null;
+  return { user, data: JSON.parse(dataStr) };
+}
+
+function saveCurrentUserData(user, data) {
+  localStorage.setItem("user_" + user, JSON.stringify(data));
+}
+
+// Dashboard
+function loadDashboard(user) {
+  document.getElementById("authBox").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+  document.getElementById("userName").textContent = user;
+  displayActivities();
+}
+
+function addActivity() {
+  const userInfo = getCurrentUserData();
+  if (!userInfo) return;
+
+  const durationInput = document.getElementById("duration");
+  const duration = parseFloat(durationInput.value);
+  const type = document.getElementById("activityType").value;
+
+  if (!duration || duration <= 0) {
+    alert("Enter a valid duration in minutes.");
+    return;
+  }
+
+  const calories = duration * (calorieRates[type] || 5);
+  const time = new Date().toISOString();
+
+  userInfo.data.activities.push({ type, duration, calories, time });
+  saveCurrentUserData(userInfo.user, userInfo.data);
+
+  displayActivities();
+  durationInput.value = "";
+}
+
+function displayActivities() {
+  const userInfo = getCurrentUserData();
+  if (!userInfo) return;
+
+  const activities = userInfo.data.activities || [];
+  const list = document.getElementById("activityList");
+  list.innerHTML = "";
+
+  if (activities.length === 0) {
+    list.innerHTML = "<p>No activities added yet.</p>";
+  } else {
+    activities.forEach(a => {
+      const d = new Date(a.time);
+      list.innerHTML += `
+        <div class="activity-item">
+          <strong>${a.type}</strong> – ${a.duration} min = ${a.calories} kcal<br/>
+          <small>${d.toLocaleString()}</small>
+        </div>`;
+    });
+  }
+
+  generateReport();
+}
+
+// SINGLE OVERALL REPORT – NO WEEKLY/MONTHLY/CUSTOM
+function generateReport() {
+  const userInfo = getCurrentUserData();
+  if (!userInfo) return;
+
+  const activities = userInfo.data.activities || [];
+  const totalCal = activities.reduce((s, a) => s + a.calories, 0);
+  const totalDur = activities.reduce((s, a) => s + a.duration, 0);
+
+  document.getElementById("reportResult").innerHTML = `
+    <div class="activity-item">
+      <strong>Overall Report:</strong><br/>
+      Total Activities: ${activities.length}<br/>
+      Total Duration: ${totalDur} min<br/>
+      Total Calories Burned: ${totalCal} kcal
+    </div>`;
+}
+
+window.onload = () => {
+  const user = localStorage.getItem("currentUser");
+  if (user) {
+    loadDashboard(user);
+  }
+};
+</script>
+</body>
+</html>
